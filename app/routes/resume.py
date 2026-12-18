@@ -29,7 +29,7 @@ async def tailor_resume_endpoint(request: TailorRequest) -> dict[str, Any]:
         result = await tailor_resume(
             resume_data=request.resume_data,
             job_description=request.job_description,
-            sections_to_tailor=request.sections_to_tailor
+            sections_to_tailor=request.sections_to_tailor,
         )
         return {"success": True, "data": result}
     except ValueError as e:
@@ -37,11 +37,15 @@ async def tailor_resume_endpoint(request: TailorRequest) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         logfire.error(f"Internal error during tailoring: {e}", error=str(e))
-        raise HTTPException(status_code=500, detail="Internal server error during tailoring") from e
+        raise HTTPException(
+            status_code=500, detail="Internal server error during tailoring"
+        ) from e
 
 
 @router.post("/parse")
-async def parse_resume_endpoint(file: Annotated[UploadFile, File(...)]) -> dict[str, Any]:
+async def parse_resume_endpoint(
+    file: Annotated[UploadFile, File(...)],
+) -> dict[str, Any]:
     """
     Parse a resume (PDF, DOCX, Image) and extract structured data.
     """
@@ -49,7 +53,11 @@ async def parse_resume_endpoint(file: Annotated[UploadFile, File(...)]) -> dict[
         logfire.warning("Request received with no filename")
         raise HTTPException(status_code=400, detail="No filename provided")
 
-    logfire.info(f"Received parse request for {file.filename}", filename=file.filename, content_type=file.content_type)
+    logfire.info(
+        f"Received parse request for {file.filename}",
+        filename=file.filename,
+        content_type=file.content_type,
+    )
 
     try:
         file_bytes = await file.read()
@@ -59,8 +67,12 @@ async def parse_resume_endpoint(file: Annotated[UploadFile, File(...)]) -> dict[
         logfire.warning(f"Resume parsing failed for {file.filename}: {e}", error=str(e))
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        logfire.error(f"Internal error parsing resume {file.filename}: {e}", error=str(e))
-        raise HTTPException(status_code=500, detail="Internal server error during parsing") from e
+        logfire.error(
+            f"Internal error parsing resume {file.filename}: {e}", error=str(e)
+        )
+        raise HTTPException(
+            status_code=500, detail="Internal server error during parsing"
+        ) from e
 
 
 @router.post(path="/field")
@@ -117,7 +129,7 @@ class AtsJsonRequest(BaseModel):
 @router.post("/ats")
 async def ats_endpoint(
     file: Annotated[UploadFile, File(...)],
-    job_description: Annotated[Optional[str], Form()] = None
+    job_description: Annotated[Optional[str], Form()] = None,
 ) -> dict[str, Any]:
     """
     Parse a resume and generate a comprehensive ATS report.
@@ -130,32 +142,34 @@ async def ats_endpoint(
 
     try:
         file_bytes = await file.read()
-        
+
         # Parse structure and extract text in one go
         resume_data, raw_text = await parse_resume(file_bytes, file.filename)
-        
+
         # Process ATS
         ats_report = await process_ats_report(
             filename=file.filename,
             file_bytes=file_bytes,
             raw_text=raw_text,
             parsed_data=resume_data,
-            job_description=job_description
+            job_description=job_description,
         )
-        
+
         return {
-            "success": True, 
+            "success": True,
             "data": {
                 "parsed_resume": resume_data,
-                "ats_report": ats_report.model_dump()
-            }
+                "ats_report": ats_report.model_dump(),
+            },
         }
     except ValueError as e:
         logfire.warning(f"ATS processing failed for {file.filename}: {e}")
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         logfire.error(f"Internal error during ATS processing {file.filename}: {e}")
-        raise HTTPException(status_code=500, detail="Internal server error during ATS processing") from e
+        raise HTTPException(
+            status_code=500, detail="Internal server error during ATS processing"
+        ) from e
 
 
 @router.post("/ats/json")
@@ -172,23 +186,27 @@ async def ats_json_endpoint(request: AtsJsonRequest) -> dict[str, Any]:
             file_bytes=None,
             raw_text=None,
             parsed_data=request.resume_data,
-            job_description=request.job_description
+            job_description=request.job_description,
         )
-        
+
         return {
-            "success": True, 
+            "success": True,
             "data": {
                 "parsed_resume": request.resume_data,
-                "ats_report": ats_report.model_dump()
-            }
+                "ats_report": ats_report.model_dump(),
+            },
         }
     except Exception as e:
         logfire.error(f"Internal error during JSON ATS processing: {e}")
-        raise HTTPException(status_code=500, detail="Internal server error during ATS processing") from e
+        raise HTTPException(
+            status_code=500, detail="Internal server error during ATS processing"
+        ) from e
 
 
 @router.post("/extract-text")
-async def extract_text_endpoint(file: Annotated[UploadFile, File(...)]) -> dict[str, Any]:
+async def extract_text_endpoint(
+    file: Annotated[UploadFile, File(...)],
+) -> dict[str, Any]:
     """
     Extract raw text from a file (PDF, DOCX, TXT).
     """
@@ -197,12 +215,16 @@ async def extract_text_endpoint(file: Annotated[UploadFile, File(...)]) -> dict[
 
     try:
         file_bytes = await file.read()
-        
+
         # Validate the uploaded file first
         from app.utils.file_utils import is_valid_resume_file
+
         is_valid, error = is_valid_resume_file(file_bytes, file.filename)
         if not is_valid:
-            logfire.warning(f"File validation failed for extraction: {error}", filename=file.filename)
+            logfire.warning(
+                f"File validation failed for extraction: {error}",
+                filename=file.filename,
+            )
             raise HTTPException(status_code=400, detail=error)
 
         text = await ContentExtractor.extract_text(file_bytes, file.filename)
@@ -211,4 +233,6 @@ async def extract_text_endpoint(file: Annotated[UploadFile, File(...)]) -> dict[
         raise
     except Exception as e:
         logfire.error(f"Error extracting text from {file.filename}: {e}")
-        raise HTTPException(status_code=500, detail="Failed to extract text from file") from e
+        raise HTTPException(
+            status_code=500, detail="Failed to extract text from file"
+        ) from e

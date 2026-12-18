@@ -4,6 +4,7 @@ from pathlib import Path
 # Base directory for prompts
 PROMPTS_DIR = Path(__file__).parent.parent / "prompts"
 
+
 @lru_cache(maxsize=32)
 def load_prompt(path: str) -> str:
     """
@@ -14,5 +15,5 @@ def load_prompt(path: str) -> str:
     full_path = PROMPTS_DIR / path
     if not full_path.exists():
         raise FileNotFoundError(f"Prompt file not found: {full_path}")
-    
+
     return full_path.read_text(encoding="utf-8").strip()

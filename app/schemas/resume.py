@@ -281,15 +281,25 @@ class SectionReferences(SectionBase):
 
 
 class Sections(BaseModel):
-    profiles: SectionProfiles = Field(default_factory=lambda: SectionProfiles(name="Profiles"))
+    profiles: SectionProfiles = Field(
+        default_factory=lambda: SectionProfiles(name="Profiles")
+    )
     experience: SectionExperience = Field(
         default_factory=lambda: SectionExperience(name="Experience")
     )
-    education: SectionEducation = Field(default_factory=lambda: SectionEducation(name="Education"))
-    projects: SectionProjects = Field(default_factory=lambda: SectionProjects(name="Projects"))
+    education: SectionEducation = Field(
+        default_factory=lambda: SectionEducation(name="Education")
+    )
+    projects: SectionProjects = Field(
+        default_factory=lambda: SectionProjects(name="Projects")
+    )
     skills: SectionSkills = Field(default_factory=lambda: SectionSkills(name="Skills"))
-    languages: SectionLanguages = Field(default_factory=lambda: SectionLanguages(name="Languages"))
-    interests: SectionInterests = Field(default_factory=lambda: SectionInterests(name="Interests"))
+    languages: SectionLanguages = Field(
+        default_factory=lambda: SectionLanguages(name="Languages")
+    )
+    interests: SectionInterests = Field(
+        default_factory=lambda: SectionInterests(name="Interests")
+    )
     awards: SectionAwards = Field(default_factory=lambda: SectionAwards(name="Awards"))
     certifications: SectionCertifications = Field(
         default_factory=lambda: SectionCertifications(name="Certifications")
@@ -297,7 +307,9 @@ class Sections(BaseModel):
     publications: SectionPublications = Field(
         default_factory=lambda: SectionPublications(name="Publications")
     )
-    volunteer: SectionVolunteer = Field(default_factory=lambda: SectionVolunteer(name="Volunteer"))
+    volunteer: SectionVolunteer = Field(
+        default_factory=lambda: SectionVolunteer(name="Volunteer")
+    )
     references: SectionReferences = Field(
         default_factory=lambda: SectionReferences(name="References")
     )
@@ -330,7 +342,9 @@ class ResumeMetadataTheme(BaseModel):
 class ResumeMetadata(BaseModel):
     template: str = "onyx"
     layout: ResumeMetadataLayout = Field(default_factory=ResumeMetadataLayout)
-    typography: ResumeMetadataTypography = Field(default_factory=ResumeMetadataTypography)
+    typography: ResumeMetadataTypography = Field(
+        default_factory=ResumeMetadataTypography
+    )
     theme: ResumeMetadataTheme = Field(default_factory=ResumeMetadataTheme)
     sectionOrder: list[str] | None = None
 

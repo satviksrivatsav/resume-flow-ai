@@ -37,12 +37,12 @@ class ContentExtractor:
                 full_text = []
                 for para in doc.paragraphs:
                     full_text.append(para.text)
-                
+
                 for table in doc.tables:
                     for row in table.rows:
                         for cell in row.cells:
                             full_text.append(cell.text)
-                            
+
                 logfire.info(f"Extracted {len(full_text)} paragraphs/cells from DOCX")
                 return "\n".join(full_text)
             except Exception as e:
@@ -92,9 +92,11 @@ class ContentExtractor:
     def validate_content_quality(cls, text: str) -> bool:
         """Check if the extracted text is sufficient and looks like a resume."""
         if not text or len(text.strip()) < 100:
-            logfire.debug("Text too short for quality check", text_length=len(text) if text else 0)
+            logfire.debug(
+                "Text too short for quality check", text_length=len(text) if text else 0
+            )
             return False
-        
+
         # Check for anchor keywords
         is_valid = contains_resume_keywords(text)
         if not is_valid:

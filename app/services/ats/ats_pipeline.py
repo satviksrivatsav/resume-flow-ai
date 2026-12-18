@@ -44,36 +44,47 @@ async def process_ats_report(
                 logfire.error(f"Failed to open PDF {filename}: {e}")
 
         file_size = len(file_bytes) if file_bytes else None
-        
+
         essentials = check_essentials(
-            filename=filename, 
-            file_size_bytes=file_size, 
-            page_count=page_count, 
+            filename=filename,
+            file_size_bytes=file_size,
+            page_count=page_count,
             raw_text=raw_text,
-            parsed_data=parsed_data
+            parsed_data=parsed_data,
         )
-        
+
         if job_description and job_description.strip():
             # Validate the job description using the LLM validator
             try:
                 from app.services.tailor_service import structured_validator
                 from app.utils.prompt_loader import load_prompt
-                
+
                 validation_system_prompt = load_prompt("tailor/validate_jd.md")
                 messages = [
                     {"role": "system", "content": validation_system_prompt},
-                    {"role": "user", "content": f"Please validate the following text:\n\n{job_description}"}
+                    {
+                        "role": "user",
+                        "content": f"Please validate the following text:\n\n{job_description}",
+                    },
                 ]
-                
+
                 validation_result = structured_validator.invoke(messages)
                 if not validation_result.is_valid:
-                    logfire.info("Job description is invalid, ignoring it for the ATS report", reason=validation_result.reason)
+                    logfire.info(
+                        "Job description is invalid, ignoring it for the ATS report",
+                        reason=validation_result.reason,
+                    )
                     job_description = None
             except Exception as e:
-                logfire.error(f"Error validating job description for ATS report: {e}", error=str(e))
+                logfire.error(
+                    f"Error validating job description for ATS report: {e}",
+                    error=str(e),
+                )
                 # Fallback: if LLM/network fails, ignore if it is extremely short (e.g. less than 100 characters)
                 if len(job_description.strip()) < 100:
-                    logfire.warning("Job description fallback validation failed, ignoring it")
+                    logfire.warning(
+                        "Job description fallback validation failed, ignoring it"
+                    )
                     job_description = None
 
         llm_analysis = await analyze_resume_with_llm(
@@ -82,7 +93,7 @@ async def process_ats_report(
 
         scores = llm_analysis.scores
         # Adjusted weights to include repetition and sum to 1.0
-        # formatting(0.1), keywords(0.2), experience(0.15), skills(0.1), 
+        # formatting(0.1), keywords(0.2), experience(0.15), skills(0.1),
         # impact(0.15), readability(0.1), repetition(0.05), grammar(0.1), parse_rate(0.05)
         overall_score = int(
             (scores.formatting * 0.10)
@@ -95,7 +106,7 @@ async def process_ats_report(
             + (scores.grammar * 0.10)
             + (scores.parse_rate * 0.05)
         )
-        
+
         # Clamp score between 0 and 100
         overall_score = max(0, min(100, overall_score))
 

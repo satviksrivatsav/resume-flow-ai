@@ -14,7 +14,6 @@ class Field(BaseModel):
     format: Literal["bullets", "paragraph"] | None = None
     fullResumeData: dict[str, Any] | None = None
 
-
     @field_validator("tone", "format", mode="before")
     @classmethod
     def empty_string_to_default(cls, v: Any, info: ValidationInfo) -> Any:

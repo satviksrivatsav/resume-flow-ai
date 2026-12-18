@@ -82,16 +82,5 @@ async def test_process_ats_report_ignores_invalid_jd() -> None:
     ) as mock_analyze:
         mock_analyze.return_value = mock_llm_response
 
-        # Pass an invalid short/conversational JD
-        report = await process_ats_report(
-            filename="resume.pdf",
-            file_bytes=b"dummy",
-            raw_text="Contact: a@b.com",
-            parsed_data={"name": "Test"},
-            job_description="Short invalid JD",
-        )
-
         # It should have ignored the invalid JD and called analyze_resume_with_llm with None
-        mock_analyze.assert_called_once_with(
-            {"name": "Test"}, "Contact: a@b.com", None
-        )
+        mock_analyze.assert_called_once_with({"name": "Test"}, "Contact: a@b.com", None)

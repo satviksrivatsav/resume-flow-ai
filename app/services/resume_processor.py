@@ -12,15 +12,9 @@ from app.utils.file_utils import is_valid_resume_file
 load_dotenv()
 
 # Initialize the Langchain LLM Clients
-base_llm = ChatGroq(
-    model="openai/gpt-oss-120b",
-    temperature=0.0
-)
+base_llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0.0)
 
-vision_llm = ChatGroq(
-    model="openai/gpt-oss-120b",
-    temperature=0.0
-)
+vision_llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0.0)
 
 # Limits for LLM interactions to prevent very long-running requests
 MAX_INPUT_CHARS = 20000
@@ -31,57 +25,59 @@ vision_semaphore = asyncio.Semaphore(3)
 
 # Initialize a logit-masker for strict output validation
 structured_parser = base_llm.with_structured_output(
-    ResumeData,
-    method="json_mode",
-    strict=True
+    ResumeData, method="json_mode", strict=True
 )
+
 
 async def extract_text_via_vision(images_base64: list[str]) -> str:
     """Use Groq Vision to extract text from images in parallel."""
-    
+
     async def process_page(i: int, img_b64: str) -> str:
         async with vision_semaphore:
-            logfire.info(f"Processing page/image {i+1} via Groq Vision")
+            logfire.info(f"Processing page/image {i + 1} via Groq Vision")
             messages = [
                 {
                     "role": "user",
                     "content": [
                         {
-                            "type": "text", 
-                            "text": "Analyze this image. If it is a resume, extract all text and output ONLY the raw text found. If the image is NOT a resume (e.g., a photo, a menu, a book, a sign) or contains no text, output exactly: NOT_A_RESUME. Do not describe the image and do not add commentary."
+                            "type": "text",
+                            "text": "Analyze this image. If it is a resume, extract all text and output ONLY the raw text found. If the image is NOT a resume (e.g., a photo, a menu, a book, a sign) or contains no text, output exactly: NOT_A_RESUME. Do not describe the image and do not add commentary.",
                         },
                         {
                             "type": "image_url",
-                            "image_url": {
-                                "url": f"data:image/png;base64,{img_b64}"
-                            }
-                        }
-                    ]
+                            "image_url": {"url": f"data:image/png;base64,{img_b64}"},
+                        },
+                    ],
                 }
             ]
             try:
                 response = await vision_llm.ainvoke(messages)
                 content = response.content.strip()
-                
+
                 if content == "NOT_A_RESUME":
-                    logfire.warning(f"Vision model identified page {i+1} as NOT_A_RESUME")
+                    logfire.warning(
+                        f"Vision model identified page {i + 1} as NOT_A_RESUME"
+                    )
                     return ""
 
                 logfire.info(
-                    f"Successfully extracted {len(content)} chars from page {i+1}", 
-                    char_count=len(content)
+                    f"Successfully extracted {len(content)} chars from page {i + 1}",
+                    char_count=len(content),
                 )
                 return content
             except Exception as e:
-                logfire.error(f"Vision LLM call failed for page {i+1}: {e}", error=str(e))
+                logfire.error(
+                    f"Vision LLM call failed for page {i + 1}: {e}", error=str(e)
+                )
                 return ""
 
     with logfire.span("extract_text_via_vision", page_count=len(images_base64)):
         # Run all pages in parallel
         tasks = [process_page(i, img_b64) for i, img_b64 in enumerate(images_base64)]
         results = await asyncio.gather(*tasks)
-                
+
     return "\n\n".join(results)
+
 
 async def structure_resume_with_llm(raw_text: str) -> ResumeData:
     """Use LLM to extract structured resume data from raw text."""
@@ -120,13 +116,12 @@ async def structure_resume_with_llm(raw_text: str) -> ResumeData:
                 "LLM call timed out",
                 timeout_seconds=LLM_TIMEOUT_SECONDS,
                 input_length=len(input_text),
-                )
-            raise ValueError(
-                f"LLM call timed out after {LLM_TIMEOUT_SECONDS} seconds"
             )
+            raise ValueError(f"LLM call timed out after {LLM_TIMEOUT_SECONDS} seconds")
         except Exception as e:
             logfire.error(f"LLM API call failed: {e}", error=str(e))
             raise ValueError(f"LLM API call failed: {e}") from e
+
 
 async def parse_resume(file_bytes: bytes, filename: str) -> dict[str, Any]:
     """
@@ -159,8 +154,12 @@ async def parse_resume(file_bytes: bytes, filename: str) -> dict[str, Any]:
                 raw_text = await extract_text_via_vision([img_b64])
 
         # Step 3: Quality Check and OCR Fallback for PDF
-        if filename_lower.endswith(".pdf") and not ContentExtractor.validate_content_quality(raw_text):
-            logfire.info(f"Text extraction insufficient for {filename}. Triggering OCR Fallback.")
+        if filename_lower.endswith(
+            ".pdf"
+        ) and not ContentExtractor.validate_content_quality(raw_text):
+            logfire.info(
+                f"Text extraction insufficient for {filename}. Triggering OCR Fallback."
+            )
             with logfire.span("ocr_fallback", filename=filename):
                 images = ContentExtractor.render_pdf_to_images(file_bytes)
                 if images:
@@ -172,13 +171,14 @@ async def parse_resume(file_bytes: bytes, filename: str) -> dict[str, Any]:
             logfire.warning(
                 f"Validation failed for {filename}: Document does not look like a resume.",
                 snippet=snippet,
-                full_extracted_text=raw_text
+                full_extracted_text=raw_text,
             )
-            raise ValueError("The uploaded file does not appear to be a valid resume or is unreadable.")
+            raise ValueError(
+                "The uploaded file does not appear to be a valid resume or is unreadable."
+            )
 
         # Step 5: Structure with LLM
         resume_data_obj = await structure_resume_with_llm(raw_text)
 
         logfire.info("Resume successfully parsed and structured", filename=filename)
         return resume_data_obj.model_dump(), raw_text
-

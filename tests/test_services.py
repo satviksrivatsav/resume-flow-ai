@@ -12,14 +12,21 @@ from app.services.resume_processor import parse_resume, structure_resume_with_ll
 async def test_structure_resume_with_llm(mock_parser):
     # Mock LLM response
     mock_resume_data = ResumeData(
-        basics={"name": "John Doe", "email": "john@example.com", "phone": "", "location": "", "url": {"label": "", "href": ""}, "customFields": []},
+        basics={
+            "name": "John Doe",
+            "email": "john@example.com",
+            "phone": "",
+            "location": "",
+            "url": {"label": "", "href": ""},
+            "customFields": [],
+        },
         summary={"content": "Experienced developer", "visible": True},
-        sections={}
+        sections={},
     )
     mock_parser.ainvoke = AsyncMock(return_value=mock_resume_data)
 
     result = await structure_resume_with_llm("Raw resume text")
-    
+
     assert isinstance(result, ResumeData)
     assert result.basics.name == "John Doe"
     mock_parser.ainvoke.assert_called_once()
@@ -34,7 +41,7 @@ async def test_parse_resume_pdf(mock_quality, mock_valid, mock_structure, mock_e
     mock_valid.return_value = (True, None)
     mock_extract.return_value = "Extracted text"
     mock_quality.return_value = True
-    
+
     mock_resume_data = MagicMock(spec=ResumeData)
     mock_resume_data.model_dump.return_value = {"basics": {"name": "John Doe"}}
     mock_structure.return_value = mock_resume_data
@@ -48,6 +55,7 @@ async def test_parse_resume_pdf(mock_quality, mock_valid, mock_structure, mock_e
 
     mock_extract.assert_called_once()
     mock_structure.assert_called_once_with("Extracted text")
+
 
 @patch("app.services.field_processor._get_groq_client")
 @patch("app.utils.prompt_loader.load_prompt")
@@ -64,7 +72,7 @@ def test_process_field_request_rewrite(mock_load_prompt, mock_get_client):
         action="REWRITE",
         fieldName="Summary",
         originalText="old text",
-        tone="professional"
+        tone="professional",
     )
 
     assert result == "Improved text"
@@ -74,8 +82,10 @@ def test_process_field_request_rewrite(mock_load_prompt, mock_get_client):
 @patch("app.services.field_processor._get_groq_client")
 @patch("app.utils.prompt_loader.load_prompt")
 def test_process_field_request_formatting_detection(mock_load_prompt, mock_get_client):
-    mock_load_prompt.side_effect = lambda path: "Rewrite template {format_block}" if "rewrite" in path else "System prompt"
-    
+    mock_load_prompt.side_effect = lambda path: (
+        "Rewrite template {format_block}" if "rewrite" in path else "System prompt"
+    )
+
     mock_client = MagicMock()
     mock_response = MagicMock()
     mock_response.content = "Improved text"
@@ -87,10 +97,13 @@ def test_process_field_request_formatting_detection(mock_load_prompt, mock_get_c
         action="REWRITE",
         fieldName="Summary",
         originalText="This is a simple paragraph.",
-        format=None
+        format=None,
     )
     called_user_prompt = mock_client.invoke.call_args[0][0][1]["content"]
-    assert "Format: The original text was a paragraph. You MUST preserve this formatting and format the output as a paragraph." in called_user_prompt
+    assert (
+        "Format: The original text was a paragraph. You MUST preserve this formatting and format the output as a paragraph."
+        in called_user_prompt
+    )
 
     mock_client.invoke.reset_mock()
 
@@ -99,10 +112,13 @@ def test_process_field_request_formatting_detection(mock_load_prompt, mock_get_c
         action="REWRITE",
         fieldName="Summary",
         originalText="<ul><li>First item</li><li>Second item</li></ul>",
-        format=None
+        format=None,
     )
     called_user_prompt = mock_client.invoke.call_args[0][0][1]["content"]
-    assert "Format: The original text was bulleted. You MUST preserve this formatting and format the output as a bulleted list using <ul> and <li> tags." in called_user_prompt
+    assert (
+        "Format: The original text was bulleted. You MUST preserve this formatting and format the output as a bulleted list using <ul> and <li> tags."
+        in called_user_prompt
+    )
 
     mock_client.invoke.reset_mock()
 
@@ -111,10 +127,13 @@ def test_process_field_request_formatting_detection(mock_load_prompt, mock_get_c
         action="REWRITE",
         fieldName="Summary",
         originalText="• Led the development\n• Optimized database",
-        format=None
+        format=None,
     )
     called_user_prompt = mock_client.invoke.call_args[0][0][1]["content"]
-    assert "Format: The original text was bulleted. You MUST preserve this formatting and format the output as a bulleted list using <ul> and <li> tags." in called_user_prompt
+    assert (
+        "Format: The original text was bulleted. You MUST preserve this formatting and format the output as a bulleted list using <ul> and <li> tags."
+        in called_user_prompt
+    )
 
     mock_client.invoke.reset_mock()
 
@@ -123,10 +142,13 @@ def test_process_field_request_formatting_detection(mock_load_prompt, mock_get_c
         action="REWRITE",
         fieldName="Summary",
         originalText="• Led the development\n• Optimized database",
-        format="paragraph"
+        format="paragraph",
     )
     called_user_prompt = mock_client.invoke.call_args[0][0][1]["content"]
-    assert "Format: You MUST format the output strictly as a paragraph. Ignore the formatting style of the original text." in called_user_prompt
+    assert (
+        "Format: You MUST format the output strictly as a paragraph. Ignore the formatting style of the original text."
+        in called_user_prompt
+    )
 
     mock_client.invoke.reset_mock()
 
@@ -135,10 +157,13 @@ def test_process_field_request_formatting_detection(mock_load_prompt, mock_get_c
         action="REWRITE",
         fieldName="Summary",
         originalText="Key Highlights:\n- Developed microservices\n- Managed deployments",
-        format=None
+        format=None,
     )
     called_user_prompt = mock_client.invoke.call_args[0][0][1]["content"]
-    assert "Format: The original text was bulleted. You MUST preserve this formatting and format the output as a bulleted list using <ul> and <li> tags." in called_user_prompt
+    assert (
+        "Format: The original text was bulleted. You MUST preserve this formatting and format the output as a bulleted list using <ul> and <li> tags."
+        in called_user_prompt
+    )
 
 
 @pytest.mark.asyncio
@@ -147,12 +172,22 @@ async def test_tailor_resume_invalid_jd():
     from app.schemas.resume import ResumeData
 
     resume_data = ResumeData(
-        basics={"name": "John Doe", "email": "john@example.com", "phone": "", "location": "", "url": {"label": "", "href": ""}, "customFields": []},
+        basics={
+            "name": "John Doe",
+            "email": "john@example.com",
+            "phone": "",
+            "location": "",
+            "url": {"label": "", "href": ""},
+            "customFields": [],
+        },
         summary={"content": "Experienced developer", "visible": True},
-        sections={}
+        sections={},
     )
 
-    with pytest.raises(ValueError, match="The provided text does not appear to be a valid job description."):
+    with pytest.raises(
+        ValueError,
+        match="The provided text does not appear to be a valid job description.",
+    ):
         await tailor_resume(resume_data, "Invalid short JD text")
 
 
@@ -162,9 +197,16 @@ async def test_tailor_resume_user_invalid_jd():
     from app.schemas.resume import ResumeData
 
     resume_data = ResumeData(
-        basics={"name": "John Doe", "email": "john@example.com", "phone": "", "location": "", "url": {"label": "", "href": ""}, "customFields": []},
+        basics={
+            "name": "John Doe",
+            "email": "john@example.com",
+            "phone": "",
+            "location": "",
+            "url": {"label": "", "href": ""},
+            "customFields": [],
+        },
         summary={"content": "Experienced developer", "visible": True},
-        sections={}
+        sections={},
     )
 
     invalid_jd = (
@@ -178,5 +220,8 @@ async def test_tailor_resume_user_invalid_jd():
         "or should we look into optimizing the prompt for your exact business use case?"
     )
 
-    with pytest.raises(ValueError, match="The provided text does not appear to be a valid job description."):
+    with pytest.raises(
+        ValueError,
+        match="The provided text does not appear to be a valid job description.",
+    ):
         await tailor_resume(resume_data, invalid_jd)

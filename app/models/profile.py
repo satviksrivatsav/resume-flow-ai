@@ -12,7 +12,6 @@ class Profile(Base):
     __tablename__ = "profiles"
     __mapper_args__ = {"eager_defaults": True}
 
-
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),

@@ -10,14 +10,14 @@ from app.db.db import Base
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (Index(
-        "uq_users_email_lower",
-        text("lower(email)"),
-        unique=True,
-    ),
+    __table_args__ = (
+        Index(
+            "uq_users_email_lower",
+            text("lower(email)"),
+            unique=True,
+        ),
     )
     __mapper_args__ = {"eager_defaults": True}
-
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

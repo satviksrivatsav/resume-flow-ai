@@ -9,7 +9,7 @@ from alembic import context
 from app.db.db import Base
 from app.core.config import settings
 
-import app.models
+import app.models  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
