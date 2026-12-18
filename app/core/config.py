@@ -8,7 +8,7 @@ class Settings(BaseSettings):
 
     GROQ_API_KEY: str
     LOGFIRE_TOKEN: str
-    DATABASE_URL: str
+    DATABASE_URL: str = ""
 
     # CORS settings
     CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost:3000"]
