@@ -56,7 +56,8 @@ class ContentExtractor:
             images_base64 = []
             try:
                 doc = fitz.open(stream=pdf_bytes, filetype="pdf")
-                for _i, page in enumerate(doc):
+                for _i in range(len(doc)):
+                    page = doc[_i]
                     pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))
                     img_data = pix.tobytes("png")
                     encoded = base64.b64encode(img_data).decode("utf-8")

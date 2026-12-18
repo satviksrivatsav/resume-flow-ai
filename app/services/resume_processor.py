@@ -1,5 +1,5 @@
 import asyncio
-from typing import Any
+from typing import Any, cast
 
 import logfire
 from dotenv import load_dotenv
@@ -22,6 +22,16 @@ LLM_TIMEOUT_SECONDS = 60
 
 # Semaphore to limit concurrent vision requests (prevents 429 errors)
 vision_semaphore = asyncio.Semaphore(3)
+
+
+def _coerce_str(value: str | list) -> str:
+    """Coerce LangChain message content (str or list of parts) to a plain str."""
+    if isinstance(value, str):
+        return value
+    return "".join(
+        part.get("text", "") if isinstance(part, dict) else str(part) for part in value
+    )
+
 
 # Initialize a logit-masker for strict output validation
 structured_parser = base_llm.with_structured_output(
@@ -52,7 +62,7 @@ async def extract_text_via_vision(images_base64: list[str]) -> str:
             ]
             try:
                 response = await vision_llm.ainvoke(messages)
-                content = response.content.strip()
+                content = _coerce_str(response.content).strip()
 
                 if content == "NOT_A_RESUME":
                     logfire.warning(
@@ -109,6 +119,9 @@ async def structure_resume_with_llm(raw_text: str) -> ResumeData:
             response = await asyncio.wait_for(
                 structured_parser.ainvoke(messages), timeout=LLM_TIMEOUT_SECONDS
             )
+            if isinstance(response, dict):
+                response = ResumeData.model_validate(response)
+            response = cast(ResumeData, response)
             logfire.info("LLM successfully structured resume data")
             return response
         except asyncio.TimeoutError:
@@ -123,7 +136,7 @@ async def structure_resume_with_llm(raw_text: str) -> ResumeData:
             raise ValueError(f"LLM API call failed: {e}") from e
 
 
-async def parse_resume(file_bytes: bytes, filename: str) -> dict[str, Any]:
+async def parse_resume(file_bytes: bytes, filename: str) -> tuple[dict[str, Any], str]:
     """
     Main entry point: file bytes → structured resume data.
     """

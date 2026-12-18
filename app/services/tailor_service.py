@@ -1,7 +1,7 @@
 import json
 import logfire
 import copy
-from typing import List, Optional
+from typing import List, Optional, cast
 from langchain_groq import ChatGroq
 from app.schemas.resume import ResumeData
 from app.schemas.tailor import TailoredSection, TailorResponse
@@ -26,6 +26,15 @@ class JDValidation(BaseModel):
 validator_llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0.0, max_tokens=150)
 
 structured_validator = validator_llm.with_structured_output(JDValidation)
+
+
+def _coerce_str(value: str | list) -> str:
+    """Coerce LangChain message content (str or list of parts) to a plain str."""
+    if isinstance(value, str):
+        return value
+    return "".join(
+        part.get("text", "") if isinstance(part, dict) else str(part) for part in value
+    )
 
 
 def merge_tailored_section(section_id: str, original: dict, tailored: dict) -> dict:
@@ -89,6 +98,9 @@ async def tailor_resume(
 
         # Invoke the openai/gpt-oss-120b validator
         validation_result = structured_validator.invoke(messages)
+        if isinstance(validation_result, dict):
+            validation_result = JDValidation.model_validate(validation_result)
+        validation_result = cast(JDValidation, validation_result)
         logfire.info(
             "Job description LLM validation outcome",
             is_valid=validation_result.is_valid,
@@ -191,7 +203,7 @@ async def tailor_resume(
             response = await tailor_llm.ainvoke(messages)
 
             # Parse the JSON response
-            content = response.content.strip()
+            content = _coerce_str(response.content).strip()
             if "```json" in content:
                 content = content.split("```json")[1].split("```")[0].strip()
             elif "```" in content:

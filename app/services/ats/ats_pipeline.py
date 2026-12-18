@@ -1,5 +1,5 @@
 # resume-flow-ai/app/services/ats/ats_pipeline.py
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 import fitz
 import logfire
@@ -56,7 +56,10 @@ async def process_ats_report(
         if job_description and job_description.strip():
             # Validate the job description using the LLM validator
             try:
-                from app.services.tailor_service import structured_validator
+                from app.services.tailor_service import (
+                    JDValidation,
+                    structured_validator,
+                )
                 from app.utils.prompt_loader import load_prompt
 
                 validation_system_prompt = load_prompt("tailor/validate_jd.md")
@@ -69,6 +72,9 @@ async def process_ats_report(
                 ]
 
                 validation_result = structured_validator.invoke(messages)
+                if isinstance(validation_result, dict):
+                    validation_result = JDValidation.model_validate(validation_result)
+                validation_result = cast(JDValidation, validation_result)
                 if not validation_result.is_valid:
                     logfire.info(
                         "Job description is invalid, ignoring it for the ATS report",
