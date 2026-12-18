@@ -1,6 +1,6 @@
 import logfire
 from typing import Any, cast, Optional
-from app.models.ats import LlmAtsAnalysis
+from app.schemas.ats import LlmAtsAnalysis
 from app.services.resume_processor import base_llm
 
 structured_parser = base_llm.with_structured_output(

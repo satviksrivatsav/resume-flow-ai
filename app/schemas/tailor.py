@@ -1,6 +1,6 @@
 from typing import Any, Optional
 from pydantic import BaseModel
-from app.models.resume import ResumeData
+from app.schemas.resume import ResumeData
 
 class TailorRequest(BaseModel):
     resume_data: ResumeData

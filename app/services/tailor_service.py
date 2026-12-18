@@ -3,15 +3,15 @@ import logfire
 import copy
 from typing import Any, Dict, List, Optional
 from langchain_groq import ChatGroq
-from app.models.resume import ResumeData
-from app.models.tailor import TailoredSection, TailorResponse
+from app.schemas.resume import ResumeData
+from app.schemas.tailor import TailoredSection, TailorResponse
 from app.utils.prompt_loader import load_prompt
 
 from pydantic import BaseModel, Field
 
 # Initialize the Langchain LLM Client
 tailor_llm = ChatGroq(
-    model="llama-3.3-70b-versatile",
+    model="openai/gpt-oss-120b",
     temperature=0.3  # Slightly higher temperature for creative rephrasing
 )
 
@@ -20,7 +20,7 @@ class JDValidation(BaseModel):
     reason: str = Field(description="Brief reason for the validation result.")
 
 validator_llm = ChatGroq(
-    model="llama-3.1-8b-instant",
+    model="openai/gpt-oss-120b",
     temperature=0.0,
     max_tokens=150
 )
@@ -76,7 +76,7 @@ async def tailor_resume(
             {"role": "user", "content": f"Please validate the following text:\n\n{job_description}"}
         ]
         
-        # Invoke the llama-3.1-8b-instant validator
+        # Invoke the openai/gpt-oss-120b validator
         validation_result = structured_validator.invoke(messages)
         logfire.info("Job description LLM validation outcome", is_valid=validation_result.is_valid, reason=validation_result.reason)
         

@@ -1,18 +1,6 @@
-# Models package
-from app.models.resume import (
-    Basics,
-    EducationItem,
-    ExperienceItem,
-    ProjectItem,
-    ResumeData,
-    SkillItem,
-)
+from .ats_report import ATSReport
+from .profile import Profile
+from .resume import Resume
+from .user import User
 
-__all__ = [
-    "Basics",
-    "EducationItem",
-    "ExperienceItem",
-    "ProjectItem",
-    "SkillItem",
-    "ResumeData",
-]
+__all__ = ["ATSReport", "Profile", "Resume", "User"]

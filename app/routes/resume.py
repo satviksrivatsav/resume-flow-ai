@@ -6,8 +6,8 @@ import logfire
 from fastapi import APIRouter, File, HTTPException, UploadFile, Form
 from pydantic import BaseModel
 
-from app.models.field import Field, FieldMeta, FieldResponse
-from app.models.tailor import TailorRequest
+from app.schemas.field import Field, FieldMeta, FieldResponse
+from app.schemas.tailor import TailorRequest
 from app.services.field_processor import process_field_request
 from app.services.resume_processor import parse_resume
 from app.services.ats.ats_pipeline import process_ats_report
@@ -73,7 +73,7 @@ async def field_action(request: Field) -> dict[str, Any]:
     starting_time = time.time()
 
     # Validate the fields first
-    if not request.action or request.action not in ["REWRITE", "GENERATE"]:
+    if request.action not in ["REWRITE", "GENERATE"]:
         raise HTTPException(
             status_code=400, detail="No Field action detected or Invalid action"
         )

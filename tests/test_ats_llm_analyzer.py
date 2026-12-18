@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import patch, AsyncMock
 from app.services.ats.llm_analyzer import analyze_resume_with_llm
-from app.models.ats import LlmAtsAnalysis, SectionScores, RecruiterSimulation
+from app.schemas.ats import LlmAtsAnalysis, SectionScores, RecruiterSimulation
 
 @pytest.mark.asyncio
 async def test_analyze_resume_with_llm():

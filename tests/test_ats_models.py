@@ -1,5 +1,5 @@
 # resume-flow-ai/tests/test_ats_models.py
-from app.models.ats import SectionScores, AtsReport
+from app.schemas.ats import SectionScores, AtsReport
 
 def test_ats_report_model_initialization():
     scores = SectionScores(

@@ -7,7 +7,7 @@ from app.routes import resume
 
 # Configure Logfire (send to cloud only if token is present)
 # Use the settings.LOGFIRE_TOKEN to decide whether to enable instrumentation.
-logfire.configure(send_to_logfire='if-token')
+logfire.configure(send_to_logfire='if-token-present')
 if settings.LOGFIRE_TOKEN:
     logfire.instrument_pydantic()
 

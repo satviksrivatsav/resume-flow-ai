@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.models.ats import LlmAtsAnalysis, RecruiterSimulation, SectionScores
+from app.schemas.ats import LlmAtsAnalysis, RecruiterSimulation, SectionScores
 from app.services.ats.ats_pipeline import process_ats_report
 
 

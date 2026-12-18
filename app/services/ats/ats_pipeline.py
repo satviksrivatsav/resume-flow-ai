@@ -4,7 +4,7 @@ from typing import Any, Optional
 import fitz
 import logfire
 
-from app.models.ats import AtsReport
+from app.schemas.ats import AtsReport
 from app.services.ats.essentials_checker import check_essentials
 from app.services.ats.llm_analyzer import analyze_resume_with_llm
 

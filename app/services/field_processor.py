@@ -16,7 +16,7 @@ def _get_groq_client() -> ChatGroq:
     if not settings.GROQ_API_KEY:
         raise ValueError("Groq API key not configured. Set GROQ_API_KEY in environment.")
     return ChatGroq(
-        model="llama-3.3-70b-versatile",
+        model="openai/gpt-oss-120b",
         temperature=0.7,
         max_tokens=1024,
         groq_api_key=settings.GROQ_API_KEY,

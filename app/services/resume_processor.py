@@ -5,7 +5,7 @@ import logfire
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 
-from app.models.resume import ResumeData
+from app.schemas.resume import ResumeData
 from app.services.content_extractor import ContentExtractor
 from app.utils.file_utils import is_valid_resume_file
 
@@ -13,12 +13,12 @@ load_dotenv()
 
 # Initialize the Langchain LLM Clients
 base_llm = ChatGroq(
-    model="llama-3.3-70b-versatile",
+    model="openai/gpt-oss-120b",
     temperature=0.0
 )
 
 vision_llm = ChatGroq(
-    model="meta-llama/llama-4-scout-17b-16e-instruct",
+    model="openai/gpt-oss-120b",
     temperature=0.0
 )
 

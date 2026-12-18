@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.models.resume import ResumeData
+from app.schemas.resume import ResumeData
 from app.services.field_processor import process_field_request
 from app.services.resume_processor import parse_resume, structure_resume_with_llm
 
@@ -144,7 +144,7 @@ def test_process_field_request_formatting_detection(mock_load_prompt, mock_get_c
 @pytest.mark.asyncio
 async def test_tailor_resume_invalid_jd():
     from app.services.tailor_service import tailor_resume
-    from app.models.resume import ResumeData
+    from app.schemas.resume import ResumeData
 
     resume_data = ResumeData(
         basics={"name": "John Doe", "email": "john@example.com", "phone": "", "location": "", "url": {"label": "", "href": ""}, "customFields": []},
@@ -159,7 +159,7 @@ async def test_tailor_resume_invalid_jd():
 @pytest.mark.asyncio
 async def test_tailor_resume_user_invalid_jd():
     from app.services.tailor_service import tailor_resume
-    from app.models.resume import ResumeData
+    from app.schemas.resume import ResumeData
 
     resume_data = ResumeData(
         basics={"name": "John Doe", "email": "john@example.com", "phone": "", "location": "", "url": {"label": "", "href": ""}, "customFields": []},
