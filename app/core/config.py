@@ -6,8 +6,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
-    GROQ_API_KEY: str
-    LOGFIRE_TOKEN: str
+    GROQ_API_KEY: str = ""
+    LOGFIRE_TOKEN: str = ""
     DATABASE_URL: str = ""
 
     # CORS settings
