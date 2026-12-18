@@ -53,4 +53,4 @@ Thumbs.db
 .mypy_cache
 
 # Other
-run
+/run
